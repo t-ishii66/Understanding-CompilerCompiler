@@ -9,6 +9,8 @@ permalink: /
 
 # Understanding CompilerCompiler
 
+**For the best reading experience, view the documentation on GitHub Pages:** <https://t-ishii66.github.io/Understanding-CompilerCompiler/>
+
 > Write down the grammar of a language, and out comes a working compiler for it. Now turn the trick on itself — the system describes its own grammar, then rebuilds itself from that description.
 
 That is what a **compiler-compiler** does. yacc and bison are the famous industrial examples; this site walks through a much smaller, self-defining one **line by line**, so the whole mechanism is visible from the inside.
