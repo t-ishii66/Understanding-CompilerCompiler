@@ -1,6 +1,6 @@
 ---
 title: "A Compiler-Compiler from Scratch"
-description: "Build a compiler-compiler from the ground up: learn how grammar definitions drive code generation through a hands-on, step-by-step walkthrough."
+description: "Learn how to build a compiler-compiler from scratch, with concrete code examples that explain each step from grammar definitions to code generation."
 lang: en
 ---
 
@@ -8,11 +8,11 @@ lang: en
 
 ![](../images/concept-01-compiler-compiler.png)
 
-"Compiler-compiler" is not a typo. It means a system that generates compilers. Typical examples are `yacc` and `bison`.
+"Compiler-compiler" is not a typo. The term refers to a system that generates compilers; yacc and bison are well-known examples.
 
-What this document studies is a small hand-built compiler-compiler, and then the mechanism by which that system is defined using its own grammar.
+This guide explores how to build a small compiler-compiler and then define that system using its own grammar. This is the mechanism of self-definition.
 
-At first this may look roundabout. But if you follow the concrete examples in order, the overall picture becomes visible. The priority here is not to pause on every detail, but to grasp the flow first.
+The approach may seem a little roundabout at first, but the overall picture will become clear as you work through the examples. For now, focus on the overall flow without getting caught up in the details.
 
 # Goal
 
@@ -22,7 +22,7 @@ The compiler-compiler discussed here is written in C. Its source file is `t3.out
 
 Now suppose we prepare a definition file called `t0.def` and give it to `ccgen`, producing `t4.out.c`. If `t4.out.c` is identical to `t3.out.c`, then `t0.def` defines `ccgen` itself.
 
-The main subject of this document is to understand how that self-defining file `t0.def` works.
+The main goal of this guide is to understand how this self-definition file, `t0.def`, works.
 
 # This is a pen
 
@@ -31,7 +31,7 @@ Let us begin with a program that behaves as follows.
 - If the input is `This is a pen`, it outputs `I am a boy. F-1 is Formula 1`
 - If the input is `It is a ball pencil`, it outputs `It is a ball`
 
-The English sentences themselves do not matter. We are only looking at the shape of the processing.
+The sentences themselves have no particular significance. What matters here is how the program processes the input to produce the output.
 
 <table class="plain-table">
   <thead>
@@ -133,7 +133,7 @@ That produces `penout.txt`.
 
 Up to this point, it is just an ordinary C program.
 
-Next, let us build the same processing with a compiler-compiler.
+Next, let us use a compiler-compiler to create a program that does the same thing.
 
 ```bash
 # Fetch the source from GitHub
@@ -144,11 +144,11 @@ $ cd CompilerCompiler
 $ gcc t3.out.c -Wno-pointer-sign -o ccgen
 ```
 
-> **Note**: This works on Linux environments such as Ubuntu 24. If you are using Xcode on macOS, install the command line tools first.
+> **Note**: This runs in Linux environments such as Ubuntu 24. If you are using Xcode on macOS, install the Command Line Tools first.
 
-`t3.out.c` is the compiler-compiler itself, and `ccgen` is the resulting executable.
+`t3.out.c` is the source code for the compiler-compiler itself, and `ccgen` is its executable.
 
-Now give `ccgen` a definition file called `PEN.def` that describes logic equivalent to the earlier `sample.c`. For the moment, just look at what `PEN.def` looks like. You do not need to understand it yet.
+We will give `ccgen` a definition file called `PEN.def` that specifies the same behavior as the earlier `sample.c`. For now, just look at the structure of `PEN.def`; you do not need to understand it yet.
 
 <div class="codeblock-title">PEN.def</div>
 
@@ -229,7 +229,7 @@ Its outer structure is this.
 START(PEN0) ... END
 ```
 
-At the beginning we place `START` and write the language name inside the parentheses. Here that name is `PEN0`. At the end we close with `END`.
+Begin with `START`, followed by the language name in parentheses—`PEN0` in this example. End the file with `END`.
 
 Between `START(PEN0)` and `END`, we place definitions of the following form.
 
@@ -238,7 +238,7 @@ meta-variable : definition body
 ;
 ```
 
-The left-hand side of `:` is the meta-variable, and the right-hand side is its definition body. A definition ends with `;`. Multiple right-hand sides can be separated by `|`. Here `|` means OR, that is, "or else".
+The meta-variable appears to the left of the colon `:`, and its definition appears to the right. A semicolon `;` marks the end of the definition. The right-hand side can contain multiple alternatives separated by `|`, which means OR.
 
 In `PEN.def`, three meta-variables are defined: `PEN0`, `THIS`, and `PEN`.
 
@@ -253,12 +253,12 @@ meta-variable B : syntax rule 1 { generation rule 1 }
 ;
 ```
 
-Here we treat `syntax rule { generation rule }` as one unit, and for convenience call it a syntax-generation set.
+We will treat each `syntax rule { generation rule }` pair as a single unit and, for convenience, call it a syntax-generation set.
 
 - Syntax rule: a pattern used to match the input string
-- Generation rule: processing to run when that syntax rule matches
+- Generation rule: the actions to execute when that syntax rule matches
 
-In the end, a generation rule writes to the current output file, which will be explained later. Multiple syntax-generation sets can be placed side by side with `|`.
+Ultimately, generation rules write to the current output file, a concept explained later. Multiple syntax-generation sets can be listed as alternatives separated by `|`.
 
 For the moment, set the generation rules aside and look only at the syntax rules.
 
@@ -288,9 +288,9 @@ PEN0 : THIS " is a " PEN
 
 On the right-hand side, `" is a "` is a string literal, while `THIS` and `PEN` are meta-variables.
 
-So `PEN0` accepts input of the form "pattern defined by `THIS` + string `" is a "` + pattern defined by `PEN`".
+In other words, `PEN0` accepts input consisting of the pattern defined by `THIS`, followed by the string `" is a "`, followed by the pattern defined by `PEN`.
 
-Next, `THIS`.
+Next, consider `THIS`.
 
 ```c
 THIS : "This"
@@ -312,7 +312,7 @@ The alternatives here are `pen`, or `ba+l+l pencil`.
 
 `+` means "do not allow spaces between these strings". For example, `"ba"+"l"` fails if there is whitespace between `ba` and `l`.
 
-To show the difference between `"ba" "l"` and `"ba"+"l"`:
+To see the difference, consider the following inputs, all of which match `"ba" "l"`:
 
 ```text
 bal
@@ -320,15 +320,13 @@ ba l
 ba     l
 ```
 
-`"ba" "l"` matches all of those.
-
 By contrast, `"ba"+"l"` matches only `bal`.
 
-So `"ba"+"l"+"l"` is effectively the same as `"ball"`, but it is split this way on purpose here so the role of `+` is visible.
+Thus, `"ba"+"l"+"l"` is effectively the same as `"ball"`. We have deliberately split it up here to demonstrate what `+` does.
 
-Also, `"ball" "pencil"` allows there to be a space between the two words, or not. But whitespace cannot appear in the middle of either word. By contrast, if you write `"ball pencil"` as one string literal, then exactly one space is required.
+Similarly, `"ball" "pencil"` allows whitespace between the two words but does not require it. Whitespace is not allowed within either word. Writing `"ball pencil"` as a single string literal, however, requires exactly one space between the words.
 
-From this, `PEN0` can process inputs such as `This is a pen` or `It is a ball pencil`. Looking only at the syntax, the idea is the same as in the first `sample.c`.
+These rules allow `PEN0` to process inputs such as `This is a pen` and `It is a ball pencil`. As far as syntax is concerned, this follows the same idea as the original `sample.c`.
 
 ## Generation Rules
 
@@ -345,7 +343,7 @@ PEN0 : THIS " is a " PEN {
 ;
 ```
 
-`call(1);` corresponds to `THIS`, and `call(2);` corresponds to `PEN`. `call(n)` means "execute the generation rule of the corresponding meta-variable", where "corresponding" means the nth meta-variable that appeared.
+`call(1);` corresponds to `THIS`, and `call(2);` corresponds to `PEN`. The instruction `call(n)` executes the generation rule for the nth meta-variable in the associated syntax rule.
 
 The `print("a");` in the middle writes the string `a` to the output file.
 
@@ -385,7 +383,7 @@ PEN : "pen" { print(" boy. F-");
 
 If the input is `It is a ball pencil`, the prefix `It is a ` has already been handled by the first half of `PEN0`. The remaining `ball pencil` matches `"ba"+"l"+"l" "pencil"` in `PEN`, and then the generation rule `print(" ball");` runs. So the final output is `It is a ball`.
 
-Now consider the case where the input is `This is a pen`. Then the generation rule on the `PEN` side is:
+Now consider the input `This is a pen`. In this case, the generation rule for `PEN` is:
 
 ```c
 print(" boy. F-");
@@ -398,7 +396,7 @@ genNum();
 
 First, `print(" boy. F-");` outputs ` boy. F-`.
 
-`genNum();` is an instruction that generates a numeric string. Within the same generation rule, the same number is reused. So the two occurrences of `genNum();` in this `PEN` rule produce the same value.
+The instruction `genNum();` generates a number as a string. The same number is used throughout a given generation rule, so both calls to `genNum();` in this `PEN` rule produce the same value.
 
 The initial value is 1, so the first `genNum();` used in this rule produces 1. If another rule uses it, that rule gets the next number.
 
@@ -413,7 +411,7 @@ print("1");
 >>
 ```
 
-The final `<< ... >>` is a mechanism that appends the output produced inside it to the end of the final output file.
+Finally, `<< ... >>` arranges for the output produced inside it to be appended to the end of the output file once the rest of the output is complete.
 
 In this example, ` boy. F-1` is produced first, and then ` is Formula 1` is appended at the end.
 
@@ -438,7 +436,7 @@ Putting everything together, the whole behavior is:
   </tbody>
 </table>
 
-Let us confirm this on the actual implementation.
+Let us check this using the compiler-compiler.
 
 ```bash
 $ ./ccgen PEN.def PEN.c
@@ -570,8 +568,8 @@ Then verify that it behaves the same way as `sample.exe`. Let the input file be 
 $ ./PEN.exe pen.txt penout2.txt
 ```
 
-If the expected output appears, then the `PEN.c` generated from `PEN.def` is performing the intended processing.
+If you get the expected output, the `PEN.c` generated from `PEN.def` is doing what we intended.
 
-But what we really want to understand is why it works that way. Looking only at the result, `sample.c` and `PEN.c` do almost the same job, but the inside of `PEN.c` is structured in a way that is difficult to read directly.
+What we really want to understand, though, is why it works this way. Judging by their output, `sample.c` and `PEN.c` do almost the same thing. The internal structure of `PEN.c`, however, is difficult to understand at first glance.
 
-To understand the compiler-compiler, we need to trace what this generated `PEN.c` is doing. The next chapter examines that internal structure in detail.
+To understand the compiler-compiler, we need to follow what the generated `PEN.c` actually does. The next chapter examines its internals in detail.

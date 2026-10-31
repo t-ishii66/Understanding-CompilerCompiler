@@ -8,9 +8,9 @@ lang: en
 
 ![](../images/concept-05-appendix.png)
 
-In this appendix, we first clarify the meanings of `NAME` and `QSTR`, which were postponed in the main text. After that, we include `t0.def`, `t3.out.c`, and `comcom.h` as reference material.
+This appendix explains the roles of `NAME` and `QSTR`, whose details were deferred in the main text. It then provides `t0.def`, `t3.out.c`, and `comcom.h` for reference.
 
-First, here again are the definitions of `NAME` and `QSTR`.
+First, let us revisit the definitions of `NAME` and `QSTR`.
 
 <div class="codeblock-title">`t0.def` (excerpt)</div>
 
@@ -33,14 +33,14 @@ CHR : ALPH { call(1); }
 ;
 ```
 
-In one sentence, their meanings are:
+Their meanings can be summarized as follows:
 
 <table class="plain-table">
   <thead>
     <tr>
       <th>Meta-variable</th>
       <th>Meaning</th>
-      <th>What it matches in PEN.def, for example</th>
+      <th>Example of a match in PEN.def</th>
     </tr>
   </thead>
   <tbody>
@@ -57,11 +57,11 @@ In one sentence, their meanings are:
   </tbody>
 </table>
 
-In `t0.def`, these two are used differently according to their roles.
+In `t0.def`, these two meta-variables serve different roles.
 
-In the current context, `NAME` stands for a meta-variable name that appears in `PEN.def`. Therefore it appears only on the syntax-rule side. If you look only at the generation rules of `NAME` itself, it seems to output the matched string unchanged.
+In this context, `NAME` matches a meta-variable name in `PEN.def`, so it appears only in the rules that handle syntax. Looking at the generation rules of `NAME` alone, it appears simply to output the matched string unchanged.
 
-For example, when `PEN.def` contains `THIS`, that becomes part of a function name on the `PEN.c` side.
+For example, `THIS` in `PEN.def` becomes part of a function name in `PEN.c`.
 
 <table class="plain-table">
 <colgroup>
@@ -97,14 +97,12 @@ void _PEN0(int e) {
 </tbody>
 </table>
 
-Here, `THIS` is not output bare as `THIS`. It is transformed inside the higher-level rule into `_THIS(E)`.
+Here, the enclosing rule adds text around `THIS` to produce `_THIS(E)`. `NAME` is always used as part of a larger rule, which supplies surrounding text such as `_` and `(E)`.
 
-So `NAME` is not normally used by itself. It is always used as part of some larger rule, and surrounding material such as `_` or `(E)` is added there.
+The same reasoning applies to `QSTR`, which can appear in both syntax rules and generation rules.
 
-The same kind of observation applies to `QSTR`, but `QSTR` can appear on both the syntax-rule side and the generation-rule side.
-
-- On the syntax-rule side, `QSTR` becomes the comparison target passed to `check()`
-- On the generation-rule side, `QSTR` is emitted as the argument to `print()`
+- In a syntax rule, the string matched by `QSTR` becomes the argument to `check()`
+- In a generation rule, the string matched by `QSTR` is output as the argument to `print()`
 
 For example:
 
@@ -143,29 +141,29 @@ void _f1(int n, int a) {call(1);print("a");call(2);}
 </tbody>
 </table>
 
-What is slightly confusing here is the meaning of `print`.
+The role of `print` can be a little confusing here.
 
-In the direct execution example for `PEN.def`, the `print("a");` written in the generation rule ultimately writes `a` into the output file. That is exactly what we saw in the original `This is a pen` example.
+When we run the program defined by `PEN.def`, the generation rule `print("a");` ultimately writes `a` to the output file, as we saw in the original `This is a pen` example.
 
-But from the standpoint of `t0.def`, the situation is different. `t0.def` is a definition whose input is `PEN.def` and whose output is `PEN.c`. Therefore the input pattern
-
-```c
-print(" is not ");
-```
-
-appearing inside `PEN.def` is emitted by `t0.def` into `PEN.c` as the C code
+From the perspective of `t0.def`, however, `PEN.def` is the input and `PEN.c` is the output. The input pattern
 
 ```c
 print(" is not ");
 ```
 
-To summarize the layers:
+in `PEN.def` is therefore reproduced in `PEN.c` as C code:
+
+```c
+print(" is not ");
+```
+
+The following table distinguishes these stages:
 
 <table class="plain-table">
   <thead>
     <tr>
       <th>Definition</th>
-      <th>Rule being focused on</th>
+      <th>Rule under consideration</th>
       <th>Input processed by that rule</th>
       <th>Output at that stage</th>
     </tr>
@@ -196,7 +194,7 @@ To summarize the layers:
 
 # Source Code
 
-Below are `t0.def`, `t3.out.c`, and `comcom.h` as reference material.
+The following listings provide `t0.def`, `t3.out.c`, and `comcom.h` for reference.
 
 <div class="codeblock-title">t0.def</div>
 
@@ -1040,24 +1038,24 @@ int main(int argc, char* argv[])
 }
 ```
 
-# Closing
+# Closing Remarks
 
-At this point we have followed the overall structure of a self-defined compiler-compiler from start to finish.
+We have now worked through the structure of a self-defining compiler-compiler.
 
-Most of the time, people use ready-made tools such as `yacc` or `bison`, and there is little reason to step into their internals, let alone into the stage where a system generates itself. This topic is not the shortest path to practical results. Its value lies elsewhere: it lets you follow a mechanism built almost entirely out of logic, all the way to the end.
+We usually use existing tools such as yacc or bison, with few opportunities to explore their internals, much less the process by which a system generates itself. Studying this example offers no shortcut to practical results, but it does let us follow a mechanism built entirely through logic, from beginning to end.
 
-The role of this document is to present that structure in a form that can be surveyed from start to finish. If you have read this far, then the document has already served its purpose.
+The aim of this guide is to present that structure so that you can understand it all the way through. If you have read this far, that aim has been achieved.
 
 # References
 
-- Interface, December 1995 special issue, CQ Publishing
+- Interface, special feature in the December 1995 issue, CQ Publishing
 - `Compiler Construction`, Kenichi Harada, Kyoritsu Shuppan
 - `Compilers I / II`, A. V. Aho et al., Science Sha
 
 # Credits
 
 - Author: t-ishii66
-- Supervisor: GPT5.3 Codex
+- Technical review: GPT5.3 Codex
 - English translation: GPT5.3 Codex, t-ishii66
 
 Copyright(C) 2026 t-ishii66. All rights reserved.

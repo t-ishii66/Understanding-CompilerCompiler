@@ -45,7 +45,7 @@ For the English version, see [README.md](./README.md).
 ## クレジット
 
 - 著者: t-ishii66
-- 監修: GPT5.3 Codex
-- 英訳: GPT5.3 Codex, t-ishii66
+- 監修: GPT 6.1 Sol
+- 英訳: GPT 6.1 Sol, t-ishii66
 
 Copyright(C) 2026 t-ishii66. All rights reserved.
