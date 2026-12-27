@@ -23,8 +23,18 @@ code, pre, pre code, .codeblock-title {
   font-variant-ligatures: none;
 }
 
+/* Cayman's `.main-content table` is display:block, width:100% so wide tables
+   can scroll sideways. The border then spans the whole column while the rows
+   stay as wide as their content, which reads as an empty extra column. Size
+   the box to its content instead, capped at the column width; wider tables
+   still scroll via the theme's overflow:auto. The selector must match the
+   theme's specificity to override it. */
+.main-content table {
+  width: max-content;
+  max-width: 100%;
+}
+
 table {
-  width: 100%;
   border-collapse: collapse;
   border: 1px solid #f0dc9f;
   background: #ffffff;
