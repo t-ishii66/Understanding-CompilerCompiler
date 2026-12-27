@@ -6,7 +6,7 @@ lang: ja
 
 # PEN.c の大局的理解
 
-![](../images/concept-04-pen-c.png)
+![](../images/concept-04-pen-c.jpg)
 
 ここまでの内容を使えば、`ccgen` が `PEN.def` から生成した `PEN.c` を、細部に立ち入りすぎずに読めるはずです。大切なのは、局所的な構文よりも全体の流れをつかむことです。
 
@@ -27,13 +27,13 @@ void _PEN(int e) {
     else { check("ba"); combine(); check("l"); combine(); check("l");
 check("pencil"); mknode(_f5);}
 }
-void _f1(int n, int d) {call(1);print("a");call(2);}
-void _f2(int n, int d) {print("I am ");}
-void _f3(int n, int d) {print("It is ");}
-void _f4(int n, int d) {print(" boy. F-");genNum();spoolOpen();
+void _f1(int n, int a) {call(1);print("a");call(2);}
+void _f2(int n, int a) {print("I am ");}
+void _f3(int n, int a) {print("It is ");}
+void _f4(int n, int a) {print(" boy. F-");genNum();spoolOpen();
 print(" is Formula ");genNum();spoolClose();
 }
-void _f5(int n, int d) {print(" ball");}
+void _f5(int n, int a) {print(" ball");}
 ```
 
 このコードを見て、入力が `This is a pen` のときに `I am a boy. F-1 is Formula 1` が出力され、入力が `It is a ball pencil` のときに `It is a ball` が出力される理由が追えるようになれば、この章の前半は読み進められると思います。
@@ -47,7 +47,7 @@ void _f5(int n, int d) {print(" ball");}
 その規則を `t0.def` として書ければ、次のコマンドで `ccgen` 自身に相当する C ソースが得られます。
 
 ```bash
-$ ccgen t0.def t4.out.c
+$ ./ccgen t0.def t4.out.c
 ```
 
 もし `t4.out.c` が `t3.out.c`（ccgenのソースコード） と一致するなら、`t0.def` は `ccgen` の自己定義と言えます。
@@ -121,19 +121,19 @@ else { check("ba"); combine(); check("l"); combine(); check("l"); check("pencil"
 
 }
 
-void _f1(int n, int d) {call(1);print("a");call(2);}
+void _f1(int n, int a) {call(1);print("a");call(2);}
 
-void _f2(int n, int d) {print("I am ");}
+void _f2(int n, int a) {print("I am ");}
 
-void _f3(int n, int d) {print("It is ");}
+void _f3(int n, int a) {print("It is ");}
 
-void _f4(int n, int d) {print(" boy. F-");genNum();spoolOpen();
+void _f4(int n, int a) {print(" boy. F-");genNum();spoolOpen();
 
 print(" is Formula ");genNum();spoolClose();
 
 }
 
-void _f5(int n, int d) {print(" ball");}
+void _f5(int n, int a) {print(" ball");}
 ```
 
 </td>
@@ -203,6 +203,7 @@ COMCOM : "START(" NAME ")" STMTS "END" {
     print("(e); }\n");
     >>
     call(2); }
+;
 STMTS : ...
 ;
 END
@@ -319,9 +320,9 @@ void _SS(int e) {
 void _STM(int e) {
     { check("This"); mknode(_f3);}
 }
-void _f1(int n, int d) {call(1);call(2);}
-void _f2(int n, int d) {call(1);}
-void _f3(int n, int d) {print("T");}
+void _f1(int n, int a) {call(1);call(2);}
+void _f2(int n, int a) {call(1);}
+void _f3(int n, int a) {print("T");}
 ```
 
 入力が `This This This` のような場合、解析木 `TS[]` はバックトラックを伴いながら構築されます。細部は追えるなら追えばよいですが、ここで大切なのは、再帰構造と `try()/back()/ok()` によって「長い列」が自然に表現できることです。
@@ -369,7 +370,7 @@ NUM : "0" { print("0"); }
 ;
 ```
 
-再帰構造なので、`NAME` は「先頭が英字で、その後に英字や数字が続く文字列」を表します。これで `PEN0`, `THIS`, `PEN` といった名前にマッチできます。
+再帰構造なので、`NAME` は「英字または数字が、空白を挟まずに 1 文字以上並んだ文字列」を表します。これで `PEN0`, `THIS`, `PEN` といった名前にマッチできます。なお、先頭の文字を区別していないため、`123` のように数字で始まる文字列も `NAME` として受理します。
 
 生成規則も重要で、ここではマッチした名前をそのまま出力しています。
 
@@ -631,7 +632,7 @@ spoolClose();
 
 したがって、`OUTS` の中身そのものは出力できそうです。
 
-さて問題は、`TERMS`にマッチしたら、mknodeで`TS[]`に積まれた `_f数字()` を後で呼び出すことになりますがその実体、`void _f数字(int n, int d) { ... }` をどこで出力するかです。これは `RULE` で受け持つのが自然です。
+さて問題は、`TERMS`にマッチしたら、mknodeで`TS[]`に積まれた `_f数字()` を後で呼び出すことになりますがその実体、`void _f数字(int n, int a) { ... }` をどこで出力するかです。これは `RULE` で受け持つのが自然です。
 
 <div class="codeblock-title">t0.def（一部）</div>
 
@@ -657,7 +658,7 @@ RULE : TERMS "{" OUTS "}" { call(1); print(" mknode(_f");
 ```c
 _THIS(e) { .... ; mknode(_f2); }
 ...
-_f2(int n, int d) {
+_f2(int n, int a) {
     ...
 }
 ```
@@ -750,16 +751,26 @@ else { check("ba"); combine(); check("l"); combine(); check("l"); check("pencil"
 
 つまり、当初は `PEN.def` を `PEN.c` に変換する規則として作り始めた `t0.def` が、そのまま `ccgen` 自身の定義になっているわけです。
 
-完成した `t0.def` から C ソースを生成するには、次を実行します。
+完成した `t0.def` の全文は、[Appendix](./CCDOC5.md) の「ソースコード」に掲載しています。
+
+この `t0.def` から C ソースを生成するには、次を実行します。
 
 ```bash
-$ ccgen t0.def t4.out.c
+$ ./ccgen t0.def t4.out.c
 ```
 
 それをコンパイルすれば、`ccgen` と同じ機能を持つ新しいコンパイラコンパイラが得られます。
 
 ```bash
-$ gcc -o new-ccgen t4.out.c
+$ gcc t4.out.c -Wno-pointer-sign -o new-ccgen
 ```
+
+最後に、生成された `t4.out.c` が、`ccgen` 自身のソースである `t3.out.c` と一致するかを確かめます。
+
+```bash
+$ diff t3.out.c t4.out.c
+```
+
+何も出力されなければ、2 つのファイルは 1 文字も違わず一致しています。つまり、`t0.def` から生成したコンパイラコンパイラのソースは、元の `ccgen` のソースとまったく同じです。`t0.def` が `ccgen` 自身の定義になっていることを、これで確かめられます。
 
 これで、この段階の目的は達成です。

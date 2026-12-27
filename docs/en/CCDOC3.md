@@ -6,7 +6,7 @@ lang: en
 
 # Understanding `comcom.h`
 
-![](../images/concept-03-comcom-header.png)
+![](../images/concept-03-comcom-header.jpg)
 
 We will now examine the runtime mechanisms in `comcom.h`, focusing on four main topics.
 
@@ -97,7 +97,7 @@ First, `init()` reads the entire input file into `IB[]`. The function `fileInput
 ```c
 uint fileInput()
 {
-    return (uint)((I < max_I) ? IB[I ++] : EOF);
+    return (uint)((I < maxI) ? IB[I ++] : EOF);
 }
 ```
 
@@ -115,40 +115,47 @@ This `K` is a flag used to temporarily disable whitespace skipping.
 
 ## Disabling Whitespace Skipping
 
-In this system, whitespace characters in the input are skipped by default. In other words, the following two inputs are treated as equivalent:
+In this system, whitespace characters in the input are skipped before each string in a syntax rule is matched. In other words, with the rule `PEN0 : THIS " is a " PEN`, the following two inputs are treated as equivalent:
 
 ```text
 This is a pen
 ```
 
 ```text
-This   is a   pen
+   This is a      pen
 ```
+
+However, only the whitespace before matching of each string begins is skipped. Whitespace inside a string is not skipped; it is matched as is, one character at a time. For that reason, you cannot freely add or remove whitespace just anywhere. A concrete example is shown after the explanation of `check()`.
 
 By default, `K = TRUE`. Let us examine how `skipSpace()` behaves in this state.
 
 <div class="codeblock-title">comcom.h (`skipSpace` function)</div>
 
 ```c
-skipSpace(byte s)
+void skipSpace(byte s)
 {
     uint c;
-    if (!K) {K = TRUE; return;}
-    while ((c = fileInput()) != EOF && (byte)c != s &&
-isspace(c))
+    if (!K) {
+        K = TRUE;
+        return;
+    }
+    while ((c = fileInput()) != EOF && (byte)c != s && isspace(c))
         ;
-    -- I;
+    if (c != EOF)
+        -- I;
 }
 ```
 
-When `K = TRUE`, it skips whitespace until just before the comparison target character `s`.
+When `K = TRUE`, it skips whitespace and stops just before a non-whitespace character. However, if the comparison target character `s` is whitespace, it stops just before that whitespace.
+
+The final `-- I` steps back by the one character that was read too far, the one that caused it to stop. If the end of the input has been reached, `fileInput()` does not advance `I`, so it does not step back.
 
 The function that calls `skipSpace()` is `check()`.
 
 <div class="codeblock-title">comcom.h (`check` function)</div>
 
 ```c
-check(byte* s)
+void check(const byte* s)
 {
     skipSpace(*s);
     while (*s) {
@@ -159,11 +166,19 @@ check(byte* s)
 }
 ```
 
-For example, if we call `check("This")`, then `skipSpace('T')` runs first. That means whitespace is skipped until the initial `T`, and after that the characters in `This` are compared one by one.
+For example, if we call `check("This")`, then `skipSpace('T')` runs first. That means the whitespace at the start of the input is skipped, and the characters in `This` are compared one by one starting from the next character. If that character is not `T`, there is a mismatch at the first character.
 
 The interesting case is something like `check(" is a ")`, where the comparison target itself begins with a space. In that case `skipSpace(' ')` is called, but because the target character is itself a space, that space is not skipped.
 
-This is why strings containing spaces can still be handled correctly.
+This is why strings containing spaces can still be handled correctly. In exchange, the number of spaces inside a string must match the input.
+
+For example, let us trace what happens when `This   is a   pen` is given to `PEN0 : THIS " is a " PEN`.
+
+1. `check("This")` in the super variable `THIS` matches `This` in the input. The remaining input becomes `   is a   pen`.
+2. The next `check(" is a ")` calls `skipSpace(' ')`. The start of the remaining input is the same whitespace as the comparison target, so not even one character is skipped.
+3. `" is a "` and `   is a   pen` are compared one character at a time from the start. The first characters are both spaces and match, but at the second character the comparison target is `i` while the input is a space, so they do not match, and a syntax error results.
+
+On the other hand, the whitespace before `pen` is skipped, after matching of `" is a "` finishes, by the `skipSpace('p')` that `check("pen")` calls. So, as in the earlier `   This is a      pen`, it is fine to increase the whitespace before `This` and before `pen`.
 
 Now consider the role of `K`. Calling `combine()` sets `K` to `FALSE`. During the next call to `check()`, `skipSpace()` restores `K` to `TRUE` and returns without skipping any whitespace. The effect therefore applies to just one call.
 
@@ -275,13 +290,13 @@ void _C(int e) {
 
 }
 
-void _f1(int n, int d) {call(1);call(2);call(3);}
+void _f1(int n, int a) {call(1);call(2);call(3);}
 
-void _f2(int n, int d) {print("a");}
+void _f2(int n, int a) {print("a");}
 
-void _f3(int n, int d) {print("b");}
+void _f3(int n, int a) {print("b");}
 
-void _f4(int n, int d) {print("c");}
+void _f4(int n, int a) {print("c");}
 ```
 
 </td>
@@ -316,13 +331,13 @@ void _C(int e) {
 
 }
 
-void _f1(int n, int d) {call(1);call(2);call(3);}
+void _f1(int n, int a) {call(1);call(2);call(3);}
 
-void _f2(int n, int d) {print("a");}
+void _f2(int n, int a) {print("a");}
 
-void _f3(int n, int d) {print("b");}
+void _f3(int n, int a) {print("b");}
 
-void _f4(int n, int d) {print("c");}
+void _f4(int n, int a) {print("c");}
 ```
 
 </td>
@@ -358,9 +373,9 @@ A(int e)
         check("c"); mknode(_f3);
     }
 }
-_f1(int n, int d) { printf("This is a\n"); }
-_f2(int n, int d) { printf("This is b\n"); }
-_f3(int n, int d) { printf("This is c\n"); }
+_f1(int n, int a) { printf("This is a\n"); }
+_f2(int n, int a) { printf("This is b\n"); }
+_f3(int n, int a) { printf("This is c\n"); }
 ```
 
 Here again are `try()` and `ok()`, along with a simplified `save()`.
@@ -396,7 +411,7 @@ The first `check("a")` fails, so `back()` is called.
 <div class="codeblock-title">comcom.h (`back` function)</div>
 
 ```c
-back()
+void back()
 {
     if (--B < 0)
         abend("syntax");
@@ -404,8 +419,8 @@ back()
     T = BS[B].t;
     I = BS[B].i;
     K = BS[B].k;
-    ++ cnt_B;
-    longjmp(&(BS[B].j), 1);
+    ++ cntB;
+    longjmp(BS[B].j, 1);
 }
 ```
 
@@ -455,18 +470,18 @@ Next is `genNum()`.
 <div class="codeblock-title">comcom.h (`genNum()` macro and `genNumber()` function)</div>
 
 ```c
-#define genNum() genNumber(&d)
+#define genNum() genNumber(&a)
 void genNumber(uint* d)
 {
     static char s[6];
     if (*d == 0)
         *d = ++ D;
     sprintf(s, "%u", *d);
-    print(s);
+    print((byte*)s);
 }
 ```
 
-The macro `genNum()` expands to `genNumber(&d)`. If `d` is 0, `D` is incremented and its new value is assigned to `d`. Subsequent calls reuse that value of `d`.
+The macro `genNum()` expands to `genNumber(&a)`. `a` is a parameter of the function in which `genNum()` is written. `genNumber` receives its address as the formal parameter `d`, and if `a` is 0, it receives a new number from `D` and writes it into `a`. Subsequent calls reuse that same `a`.
 
 Consider this example.
 
@@ -474,7 +489,7 @@ Consider this example.
 
 ```c
 main(){ D=3; sample(0); }
-sample(int d) { genNumber(&d); print("=");genNumber(&d); }
+sample(int a) { genNumber(&a); print("=");genNumber(&a); }
 ```
 
 The output is:
@@ -483,7 +498,7 @@ The output is:
 4=4
 ```
 
-That is because the first `genNumber(&d)` sets `d` to 4, and the second call reuses that same 4.
+That is because the first `genNumber(&a)` sets `a` to 4, and the second call reuses that same 4.
 
 It is important to distinguish two stages: `genNum()` as written in a definition file, and `genNum()` as executed by the generated C program.
 
@@ -512,13 +527,13 @@ void firstcall(int e) { _SAMPLE1(e); }
 void _SAMPLE1(int e) {
     { check("test"); mknode(_f1);}
 }
-void _f1(int n, int d) {genNum();print("=");genNum();}
+void _f1(int n, int a) {genNum();print("=");genNum();}
 ```
 
-`_f1(n, d)` is always called through `call2(n, b)`, with `d` initially set to 0. In this example, the first `genNum()` therefore obtains a new number, and the second reuses it.
+A generated `_fN` function is called from `exec()` if it is the root of the parse tree, and otherwise from its parent's `call(k)` via `call2`. In either case, 0 is passed as the second argument `a`. `_f1` in this example is the root, so it is called from `exec()` as `_f1(n, 0)`. Therefore, the first `genNum()` obtains a new number, and the second reuses it.
 
 Since the initial state has `D = 0`, if the input is `test`, the output becomes `1=1`.
 
-All calls to `genNum();` within a single generation rule produce the same number. Calls in a different generation rule produce a different number.
+In short, each time a generation rule is executed, one number is assigned to it at the point of the first `genNum();`. All calls to `genNum();` within that execution always produce the same number, and never the same number as a `genNum();` in a different generation rule. Even the same generation rule, if executed again, receives a new number, because the second argument `a` starts from 0 again.
 
 The same distinction applies to `print()`. A `print(...)` in a generation rule is not executed while `ccgen` reads the definition file. Instead, `ccgen` copies it directly into the generated C source. The call is executed later, when the generated C program runs using `comcom.h`.

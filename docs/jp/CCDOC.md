@@ -6,7 +6,7 @@ lang: ja
 
 # コンパイラコンパイラ from スクラッチ
 
-![](../images/concept-01-compiler-compiler.png)
+![](../images/concept-01-compiler-compiler.jpg)
 
 「コンパイラコンパイラ」は誤植ではありません。コンパイラを生成する処理系を指す言葉で、yacc や bison が代表例です。
 
@@ -70,6 +70,7 @@ lang: ja
 
 ```c
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
 int main(int argc, char* argv[])
@@ -77,11 +78,11 @@ int main(int argc, char* argv[])
     char buf[256];
     int fd, fd2, ret;
     fd = open(argv[1], O_RDONLY);
-    fd2 = open(argv[2], O_WRONLY | O_CREAT);
-    ret = read(fd, buf, 256);
+    fd2 = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    ret = read(fd, buf, sizeof(buf) - 1);
     buf[ret] = '\0';
     if (strstr(buf, "This is a pen") != NULL)
-        ret = write(fd2, "I am a boy. F-1 is Formula 1", 28);
+        write(fd2, "I am a boy. F-1 is Formula 1", 28);
     else if (strstr(buf, "It is a ball pencil") != NULL)
         write(fd2, "It is a ball", 12);
     else
@@ -92,7 +93,7 @@ int main(int argc, char* argv[])
 }
 ```
 
-`strstr(s1, s2)` は、文字列 `s1` の中に `s2` が含まれているかを調べる関数です。ここでは本題に集中するため、エラーチェックは省略しています。
+`strstr(s1, s2)` は、文字列 `s1` の中に `s2` が含まれているかを調べる関数です。`read()` で読む長さを `sizeof(buf) - 1` にしているのは、末尾に終端文字 `'\0'` を書く 1 バイトを残すためです。ここでは本題に集中するため、ファイルを開けなかった場合などのエラーチェックは省略しています。
 
 このプログラムをコンパイルして `sample.exe` を作り、入力ファイル `pen.txt` に次を書きます。
 
@@ -113,7 +114,7 @@ int main(int argc, char* argv[])
 
 ```bash
 $ gcc -o sample.exe sample.c
-$ sample.exe pen.txt penout.txt
+$ ./sample.exe pen.txt penout.txt
 ```
 
 すると `penout.txt` が生成されます。
@@ -148,7 +149,7 @@ $ gcc t3.out.c -Wno-pointer-sign -o ccgen
 
 `t3.out.c` がコンパイラコンパイラ本体のソース、`ccgen` がその実行ファイルです。
 
-この `ccgen` に、先ほどの `sample.c` と同等の処理を定義した `PEN.def` を入力します。ここではまず、`PEN.def` がどういう形をしているかだけ見ます。(理解しなくてよいです)
+この `ccgen` に、先ほどの `sample.c` と同じ 2 つの入力を処理する `PEN.def` を入力します。ここではまず、`PEN.def` がどういう形をしているかだけ見ます。(理解しなくてよいです)
 
 <div class="codeblock-title">PEN.def</div>
 
@@ -182,9 +183,9 @@ END
 
 ```bash
 # コンパイル、実行手順
-$ ccgen PEN.def PEN.c
+$ ./ccgen PEN.def PEN.c
 $ gcc -o PEN.exe PEN.c
-$ PEN.exe pen.txt penout.txt
+$ ./PEN.exe pen.txt penout.txt
 ```
 
 <table class="plain-table">
@@ -396,9 +397,9 @@ genNum();
 
 最初の `print(" boy. F-");` で ` boy. F-` が出力されます。
 
-`genNum();` は数字文字列を生成する命令です。同一の生成規則の中では同じ番号が使われます。したがって、この `PEN` の生成規則にある 2 つの `genNum();` は同じ値になります。
+`genNum();` は数字文字列を生成する命令です。1 つの生成規則を 1 回実行する間は、`genNum();` をいくつ書いても同じ番号が使われます。したがって、この `PEN` の生成規則にある 2 つの `genNum();` は同じ値になります。
 
-初期値は 1 なので、この規則で最初に使う `genNum();` は 1 です。別の規則で使われる場合は次の番号になります。
+番号は 1 から順に発行されます。この例では最初に発行される番号を使うので、`genNum();` は 1 になります。この後に別の規則で `genNum();` が実行されると、次の番号の 2 が発行されます。同じ規則がもう一度実行された場合も、新しい番号になります。
 
 つまり、この部分は実質的に次のような動作です。
 
@@ -527,18 +528,18 @@ void _PEN(int e)
     }
 }
 
-void _f1(int n, int d)
+void _f1(int n, int a)
 {
     call(1);
     print("a");
     call(2);
 }
 
-void _f2(int n, int d) { print("I am "); }
+void _f2(int n, int a) { print("I am "); }
 
-void _f3(int n, int d) { print("It is "); }
+void _f3(int n, int a) { print("It is "); }
 
-void _f4(int n, int d)
+void _f4(int n, int a)
 {
     print(" boy. F-");
     genNum();
@@ -548,7 +549,7 @@ void _f4(int n, int d)
     spoolClose();
 }
 
-void _f5(int n, int d) { print(" ball"); }
+void _f5(int n, int a) { print(" ball"); }
 ```
 
 </td>
@@ -562,7 +563,7 @@ void _f5(int n, int d) { print(" ball"); }
 $ gcc -o PEN.exe PEN.c
 ```
 
-`sample.exe` と同じ挙動になることを確認します。入力ファイルは `pen.txt`、出力ファイルは `penout2.txt` とします。
+同じ `pen.txt` を入力して、`sample.exe` と同じ出力になることを確認します。出力ファイルは `penout2.txt` とします。
 
 ```bash
 $ ./PEN.exe pen.txt penout2.txt

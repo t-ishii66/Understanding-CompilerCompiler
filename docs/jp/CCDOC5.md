@@ -6,7 +6,7 @@ lang: ja
 
 # Appendix
 
-![](../images/concept-05-appendix.png)
+![](../images/concept-05-appendix.jpg)
 
 この Appendix では、本文で後回しにした `NAME` と `QSTR` の意味を整理し、その後に資料として `t0.def`、`t3.out.c`、`comcom.h` を掲載します。
 
@@ -148,7 +148,7 @@ void _f1(int n, int a) {call(1);print("a");call(2);}
 
 ここで少し紛らわしいのは、`print`の考え方です。
 
-`PEN.def` を直接実行する例では、生成規則に書いた `print("a");` は最終的に出力ファイルへ `a` を書き出します。これは、最初の `This is a pen` の例で見た通りです。
+`PEN.def` から作った `PEN.exe` を実行する例では、生成規則に書いた `print("a");` は最終的に出力ファイルへ `a` を書き出します。これは、最初の `This is a pen` の例で見た通りです。
 
 しかし `t0.def` の立場では事情が違います。`t0.def` は `PEN.def` を入力として `PEN.c` を出力する定義です。したがって、`PEN.def` の中にある
 
@@ -179,8 +179,8 @@ print(" is not ");
   <tbody>
     <tr>
       <td>PEN.def</td>
-      <td>生成規則 print("a");</td>
-      <td>This</td>
+      <td>PEN0 の生成規則にある print("a");</td>
+      <td>This is a pen（PEN0 全体）</td>
       <td>a</td>
     </tr>
     <tr>
@@ -365,7 +365,7 @@ MARK	: " "				{ print(" "); }
 	| "+"				{ print("+"); }
 	| ","				{ print(","); }
 	| "-"				{ print("-"); }
-	| "."				{ print("."); }
+	| "." 				{ print("."); }
 	| "/"				{ print("/"); }
 	| ":"				{ print(":"); }
 	| ";"				{ print(";"); }
@@ -730,7 +730,7 @@ void _f125(int n, int a) {print("}");}
 
 ```c
 /*
-	Original Source code is written in Interface 1995/12 CQ-publishing
+	Original Source code is written in Interface 1995/12 CQ-publishing 
 	company. www.cqpub.co.jp
 
 	This sorce code is drived version.
@@ -754,34 +754,38 @@ void back(void);
 void spoolOutput(void);
 void firstcall(int e);
 
-static FILE* FI = 0;
-static FILE* FO = 0;
-static FILE* FS1 = 0;
-static FILE* FS2 = 0;
+static FILE* FI = 0;		/* input file */
+static FILE* FO = 0;		/* output file */
+static FILE* FS1 = 0;		/* spool file level 1 */
+static FILE* FS2 = 0;		/* spool file level 2 */
 
-static int K = TRUE;
-static int F = 0;
-static int D = 0;
-static int verbose = 0;
+static int K = TRUE;		/* K=FALSE:skip space */
+static int F = 0;		/* F=1: output to spool */
+static int D = 0;		/* D: auto generation number */
+static int verbose = 0;		/* verbose mode (file mode) */
 
+/* input file contents */
 #define IB_SIZE	50000
 static byte IB[IB_SIZE];
 static int I = 0;
 
+/* back tarck stack */
 #define BS_SIZE	10000
-struct {
-	jmp_buf	j;
-	int	e;
-	int	t;
-	int	i;
-	int	k;
+struct {			/* try()-ok() stack */
+	jmp_buf	j;		/* jump buffer used by try() */
+	int	e;		/* */
+	int	t;		/* */
+	int	i;		/* */
+	int	k;		/* */
 } BS[BS_SIZE];
 static int B = 0;
 
+/* parse tree stack */
 #define ES_SIZE	10000
 static int ES[ES_SIZE];
 static int E = 0;
 
+/* n-tree stack */
 #define TS_SIZE	20000
 union {
 	int	(*f)();
@@ -810,7 +814,7 @@ void report()
 	printf("TS max size %8d\n", maxT);
 }
 
-void stop(char* s)
+void stop(char* s, int status)
 {
 	spoolOutput();
 	fclose(FS1);
@@ -825,22 +829,24 @@ void stop(char* s)
 		report();
 		printf("\n%s\n", s);
 	}
-	exit(0);
+	exit(status);
 }
 void abend(char* s)
 {
 	printf("\n### %s error ###\n", s);
-	stop("** abnormal end **");
+	stop("** abnormal end **", 1);
 }
 
 void init(int argc, char* argv[])
 {
-	uint	c;
+	int	c;
 
 	if (argc == 1) {
+		/* stdin/stdout mode */
 		FI = stdin;
 		FO = stdout;
 	} else {
+		/* file mode */
 		verbose = 1;
 		printf("source file = %s\n", argv[1]);
 		printf("object file = %s\n", argv[2]);
@@ -860,8 +866,8 @@ void init(int argc, char* argv[])
 
 	if (verbose)
 		printf("\n--- source list ---\n");
-	while (!feof(FI)) {
-		c = fgetc(FI);
+	/* Test for EOF before storing, so EOF itself never lands in IB. */
+	while ((c = fgetc(FI)) != EOF) {
 		if (maxI >= IB_SIZE)
 			abend("IB over");
 		IB[maxI ++] = c;
@@ -877,6 +883,19 @@ uint fileInput()
 	return (uint)((I < maxI) ? IB[I ++] : EOF);
 }
 
+/*
+ * Skip trailing whitespace and report whether the whole input was consumed.
+ * Reads through fileInput() so the source listing and the read counter
+ * stay consistent with the rest of the parse.
+ */
+int atEnd(void)
+{
+	uint c;
+	while ((c = fileInput()) != EOF && isspace(c))
+		;
+	return c == EOF;
+}
+
 #define combine() K=FALSE
 
 void skipSpace(byte s)
@@ -888,7 +907,8 @@ void skipSpace(byte s)
 	}
 	while ((c = fileInput()) != EOF && (byte)c != s && isspace(c))
 		;
-	-- I;
+	if (c != EOF)
+		-- I;
 }
 
 void check(const byte* s)
@@ -978,7 +998,7 @@ void back()
 
 void storeFunc(void (*f)(int, int))
 {
-	if (T > TS_SIZE)
+	if (T >= TS_SIZE)
 		abend("TS over");
 	TS[T ++].f = (int (*)())f;
 	if (T > maxT)
@@ -1012,7 +1032,7 @@ void makeNode(void (*n)(int,int), int e)
 		maxE = E;
 }
 
-#define call(a)		call2(n, a)
+#define call(a)		call2(n, a)	
 
 void call2(int n, int b)
 {
@@ -1042,8 +1062,11 @@ int main(int argc, char* argv[])
 
 	init(argc, argv);
 	firstcall(E);
+	/* A parse that stops before the end of input is a syntax error. */
+	if (!atEnd())
+		abend("syntax");
 	exec();
-	stop("** normal end **");
+	stop("** normal end **", 0);
 	return 0;
 }
 ```
@@ -1066,7 +1089,9 @@ int main(int argc, char* argv[])
 # クレジット
 
 - 著者: t-ishii66
-- 監修: GPT5.3 Codex
-- 英語翻訳: GPT5.3 Codex, t-ishii66
+- 監修: GPT 6.1 Sol, Claude Code 5.5
+- 英訳: GPT 6.1 Sol, Claude Code 5.5, t-ishii66
+- 発行日: 2026/12/27
+- バージョン: 1.1.0
 
 Copyright(C) 2026 t-ishii66. All rights reserved.

@@ -6,7 +6,7 @@ lang: en
 
 # A Compiler-Compiler from Scratch
 
-![](../images/concept-01-compiler-compiler.png)
+![](../images/concept-01-compiler-compiler.jpg)
 
 "Compiler-compiler" is not a typo. The term refers to a system that generates compilers; yacc and bison are well-known examples.
 
@@ -70,6 +70,7 @@ Written directly in C, it would look something like this.
 
 ```c
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
 int main(int argc, char* argv[])
@@ -77,11 +78,11 @@ int main(int argc, char* argv[])
     char buf[256];
     int fd, fd2, ret;
     fd = open(argv[1], O_RDONLY);
-    fd2 = open(argv[2], O_WRONLY | O_CREAT);
-    ret = read(fd, buf, 256);
+    fd2 = open(argv[2], O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    ret = read(fd, buf, sizeof(buf) - 1);
     buf[ret] = '\0';
     if (strstr(buf, "This is a pen") != NULL)
-        ret = write(fd2, "I am a boy. F-1 is Formula 1", 28);
+        write(fd2, "I am a boy. F-1 is Formula 1", 28);
     else if (strstr(buf, "It is a ball pencil") != NULL)
         write(fd2, "It is a ball", 12);
     else
@@ -92,7 +93,7 @@ int main(int argc, char* argv[])
 }
 ```
 
-`strstr(s1, s2)` checks whether string `s2` occurs inside string `s1`. Error handling is omitted here so we can stay focused on the main topic.
+`strstr(s1, s2)` checks whether string `s2` occurs inside string `s1`. The length passed to `read()` is `sizeof(buf) - 1` so that one byte is left for writing the terminating character `'\0'` at the end. Error handling, such as for when a file cannot be opened, is omitted here so we can stay focused on the main topic.
 
 Compile this program into `sample.exe`, and put the following into the input file `pen.txt`.
 
@@ -113,7 +114,7 @@ Run it like this.
 
 ```bash
 $ gcc -o sample.exe sample.c
-$ sample.exe pen.txt penout.txt
+$ ./sample.exe pen.txt penout.txt
 ```
 
 That produces `penout.txt`.
@@ -148,7 +149,7 @@ $ gcc t3.out.c -Wno-pointer-sign -o ccgen
 
 `t3.out.c` is the source code for the compiler-compiler itself, and `ccgen` is its executable.
 
-We will give `ccgen` a definition file called `PEN.def` that specifies the same behavior as the earlier `sample.c`. For now, just look at the structure of `PEN.def`; you do not need to understand it yet.
+We will give `ccgen` a definition file called `PEN.def` that handles the same two inputs as the earlier `sample.c`. For now, just look at the structure of `PEN.def`; you do not need to understand it yet.
 
 <div class="codeblock-title">PEN.def</div>
 
@@ -182,9 +183,9 @@ When `PEN.def` is given to `ccgen`, it generates `PEN.c`. Compile that into `PEN
 
 ```bash
 # Compile and run
-$ ccgen PEN.def PEN.c
+$ ./ccgen PEN.def PEN.c
 $ gcc -o PEN.exe PEN.c
-$ PEN.exe pen.txt penout.txt
+$ ./PEN.exe pen.txt penout.txt
 ```
 
 <table class="plain-table">
@@ -396,9 +397,9 @@ genNum();
 
 First, `print(" boy. F-");` outputs ` boy. F-`.
 
-The instruction `genNum();` generates a number as a string. The same number is used throughout a given generation rule, so both calls to `genNum();` in this `PEN` rule produce the same value.
+The instruction `genNum();` generates a number as a string. During a single execution of one generation rule, the same number is used no matter how many times `genNum();` is written. So both calls to `genNum();` in this `PEN` rule produce the same value.
 
-The initial value is 1, so the first `genNum();` used in this rule produces 1. If another rule uses it, that rule gets the next number.
+Numbers are issued in order starting from 1. In this example, the first number issued is used, so `genNum();` produces 1. If `genNum();` is later executed in another rule, the next number, 2, is issued. If the same rule is executed again, it also gets a new number.
 
 In effect, this behaves like:
 
@@ -527,18 +528,18 @@ void _PEN(int e)
     }
 }
 
-void _f1(int n, int d)
+void _f1(int n, int a)
 {
     call(1);
     print("a");
     call(2);
 }
 
-void _f2(int n, int d) { print("I am "); }
+void _f2(int n, int a) { print("I am "); }
 
-void _f3(int n, int d) { print("It is "); }
+void _f3(int n, int a) { print("It is "); }
 
-void _f4(int n, int d)
+void _f4(int n, int a)
 {
     print(" boy. F-");
     genNum();
@@ -548,7 +549,7 @@ void _f4(int n, int d)
     spoolClose();
 }
 
-void _f5(int n, int d) { print(" ball"); }
+void _f5(int n, int a) { print(" ball"); }
 ```
 
 </td>
@@ -562,7 +563,7 @@ Compile `PEN.c` to build `PEN.exe`.
 $ gcc -o PEN.exe PEN.c
 ```
 
-Then verify that it behaves the same way as `sample.exe`. Let the input file be `pen.txt` and the output file be `penout2.txt`.
+Then give it the same `pen.txt` as input and verify that it produces the same output as `sample.exe`. Let the output file be `penout2.txt`.
 
 ```bash
 $ ./PEN.exe pen.txt penout2.txt

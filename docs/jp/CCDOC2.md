@@ -6,7 +6,7 @@ lang: ja
 
 # 生成ファイルの構造
 
-![](../images/concept-02-generated-file.png)
+![](../images/concept-02-generated-file.jpg)
 
 まず、`ccgen` が出力する C ソースの先頭は、必ず次のような形になります。
 
@@ -124,11 +124,11 @@ int ES[ES_SIZE];
 <div class="codeblock-title">comcom.h（解析木・エントリスタック操作関連）</div>
 
 ```c
-void storeFunc(int (*f)())
+void storeFunc(void (*f)(int, int))
 {
-    if (T > TS_SIZE)
+    if (T >= TS_SIZE)
         abend("TS over");
-    TS[T ++].f = f;
+    TS[T ++].f = (int (*)())f;
     if (T > maxT)
         maxT = T;
 }
@@ -184,11 +184,11 @@ B(int e) { D(E); F(E); mknode(_f2); }
 C(int e) { mknode(_f3); }
 D(int e) { mknode(_f4); }
 F(int e) { mknode(_f5); }
-_f1(int n, int d) { call(1); call(2); }
-_f2(int n, int d) { call(1); call(2); }
-_f3(int n, int d) { printf("World\n"); }
-_f4(int n, int d) { printf("Hello"); }
-_f5(int n, int d) { printf(", "); }
+_f1(int n, int a) { call(1); call(2); }
+_f2(int n, int a) { call(1); call(2); }
+_f3(int n, int a) { printf("World\n"); }
+_f4(int n, int a) { printf("Hello"); }
+_f5(int n, int a) { printf(", "); }
 ```
 
 見た目は単純ですが、`mknode(...)` と `call(...)` が重要です。
@@ -243,7 +243,7 @@ void makeNode(void (*n)(int,int), int e)
 
 最初に `storeFunc(_f4)` が実行されるので、`TS[]` に `_f4` が積まれ、`T` は 1 になります。
 
-<div class="codeblock-title">comcom.h（関数storeFunc）</div>
+<div class="codeblock-title">comcom.h（関数storeFunc の簡略版）</div>
 
 ```c
 void storeFunc(int (*f)())
@@ -259,7 +259,7 @@ void storeFunc(int (*f)())
 
 次に `storeInt(E - e)` が実行されます。まだ `E = 0`, `e = 0` なので、`storeInt(0)` です。
 
-<div class="codeblock-title">comcom.h（関数storeInt）</div>
+<div class="codeblock-title">comcom.h（関数storeInt の簡略版）</div>
 
 ```c
 storeInt(int n) {
@@ -479,9 +479,11 @@ storeInt(int n) {
 
 完成した時点では、`ES[]` には 1 個だけ値が残ります。これは解析木 `TS[]` のルートを指しています。もしこの形にならなければ、構文エラーです。
 
+ただし、木が完成しただけでは十分ではありません。入力の後ろに、まだ照合していない文字が残っていることがあるからです。たとえば `PEN.def` から作った `PEN.exe` に `This is a penXYZ` を与えると、`This is a pen` の部分で木は完成しますが、末尾の `XYZ` が残ります。このように末尾に文字が残った場合も、構文エラーとして扱います。末尾の空白や改行だけなら、問題ありません。
+
 ## 解析木 `TS[]` の実行
 
-次は、作った解析木 `TS[]` を実行します。`main()` は `firstcall(E)` の次に `exec()` を呼びます。
+次は、作った解析木 `TS[]` を実行します。`main()` は `firstcall(E)` の後、入力が最後まで読み切られたかを `atEnd()` で確かめてから、`exec()` を呼びます。
 
 <div class="codeblock-title">comcom.h（exec の簡略版）</div>
 
@@ -506,7 +508,7 @@ exec() {
 <div class="codeblock-title">関数 _f1 のソースコード</div>
 
 ```c
-_f1(int n, int d) {
+_f1(int n, int a) {
     call(1); call(2);
 }
 ```
@@ -536,7 +538,7 @@ void call2(int n, int b)
     if (b > TS[n + 1].n || b < 1)
         abend("branch no");
     m = (TS[n + 1 + b].n);
-    (*TS[m].f)(m, 0);
+    ((void (*)(int, int))TS[m].f)(m, 0);
 }
 ```
 
@@ -559,7 +561,7 @@ void call2(int n, int b)
 <div class="codeblock-title">関数 _f2 のソースコード</div>
 
 ```c
-_f2(int n, int d) {
+_f2(int n, int a) {
     call(1);
     call(2);
 }
@@ -599,11 +601,11 @@ B(int e) { D(E); F(E); mknode(_f2); }
 C(int e) { mknode(_f3); }
 D(int e) { mknode(_f4); }
 F(int e) { mknode(_f5); }
-_f1(int n, int d) { call(1); call(2); }
-_f2(int n, int d) { call(1); call(2); }
-_f3(int n, int d) { printf("World\n"); }
-_f4(int n, int d) { printf("Hello"); }
-_f5(int n, int d) { printf(", "); }
+_f1(int n, int a) { call(1); call(2); }
+_f2(int n, int a) { call(1); call(2); }
+_f3(int n, int a) { printf("World\n"); }
+_f4(int n, int a) { printf("Hello"); }
+_f5(int n, int a) { printf(", "); }
 ```
 
 このコードを大づかみに見ると、まず `B(E)` の中で `_f4`（Dによる） と `_f5`（Fによる） が作られ、それを `_f2`(Bの末尾) が束ねます。

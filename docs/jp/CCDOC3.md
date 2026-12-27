@@ -6,7 +6,7 @@ lang: ja
 
 # comcom.h の理解
 
-![](../images/concept-03-comcom-header.png)
+![](../images/concept-03-comcom-header.jpg)
 
 ここからは `comcom.h` の実行時機構を見ていきます。主なテーマは 4 つです。
 
@@ -97,7 +97,7 @@ struct {
 ```c
 uint fileInput()
 {
-    return (uint)((I < max_I) ? IB[I ++] : EOF);
+    return (uint)((I < maxI) ? IB[I ++] : EOF);
 }
 ```
 
@@ -115,40 +115,47 @@ uint fileInput()
 
 ## 空白文字のスキップ禁止
 
-この処理系では、入力中の空白文字は基本的に読み飛ばします。つまり、次の 2 つは同じ入力として扱います。
+この処理系では、構文規則の各文字列を照合する前に、入力中の空白文字を読み飛ばします。つまり、`PEN0 : THIS " is a " PEN` の規則では、次の 2 つは同じ入力として扱います。
 
 ```text
 This is a pen
 ```
 
 ```text
-This   is a   pen
+   This is a      pen
 ```
+
+ただし、読み飛ばすのは各文字列の照合を始める前の空白だけです。文字列の内部の空白は読み飛ばさず、1 文字ずつそのまま照合します。そのため、どこの空白でも自由に増減できるわけではありません。具体例は `check()` の説明の後で示します。
 
 デフォルトでは `K = TRUE` です。この状態で `skipSpace()` を見ます。
 
 <div class="codeblock-title">comcom.h（skipSpace 関数）</div>
 
 ```c
-skipSpace(byte s)
+void skipSpace(byte s)
 {
     uint c;
-    if (!K) {K = TRUE; return;}
-    while ((c = fileInput()) != EOF && (byte)c != s &&
-isspace(c))
+    if (!K) {
+        K = TRUE;
+        return;
+    }
+    while ((c = fileInput()) != EOF && (byte)c != s && isspace(c))
         ;
-    -- I;
+    if (c != EOF)
+        -- I;
 }
 ```
 
-`K = TRUE` のときは、比較対象の文字 `s` が現れる直前まで空白を読み飛ばします。
+`K = TRUE` のときは、空白を読み飛ばし、空白以外の文字の直前で止まります。ただし、比較対象の文字 `s` が空白の場合は、その空白の直前で止まります。
+
+最後の `-- I` は、止まる原因になった 1 文字を読み過ぎた分だけ戻す処理です。入力の終わりに達した場合は `fileInput()` が `I` を進めないので、戻しません。
 
 `skipSpace`を呼び出しているのが `check()` です。
 
 <div class="codeblock-title">comcom.h（check 関数）</div>
 
 ```c
-check(byte* s)
+void check(const byte* s)
 {
     skipSpace(*s);
     while (*s) {
@@ -159,11 +166,19 @@ check(byte* s)
 }
 ```
 
-たとえば `check("This")` なら、最初に `skipSpace('T')` が呼ばれます。つまり、先頭の `T` に到達するまで空白を読み飛ばし、その後で `This` を順に比較します。
+たとえば `check("This")` なら、最初に `skipSpace('T')` が呼ばれます。つまり、入力の先頭の空白を読み飛ばし、その次の文字から `This` を順に比較します。その文字が `T` でなければ、1 文字目で不一致です。
 
 ここで問題になるのは、`check(" is a ")` のように、比較対象の先頭が空白の場合です。このとき `skipSpace(' ')` が呼ばれますが、比較対象そのものが空白なので、その空白は読み飛ばされません。
 
-これで、空白を含む文字列も正しく扱えます。
+これで、空白を含む文字列も正しく扱えます。その代わり、文字列の中の空白の数は入力と一致している必要があります。
+
+たとえば `PEN0 : THIS " is a " PEN` に `This   is a   pen` を入力した場合を追ってみます。
+
+1. 超変数 `THIS` の `check("This")` が、入力の `This` を照合する。残りの入力は `   is a   pen` になる。
+2. 次の `check(" is a ")` は `skipSpace(' ')` を呼ぶ。残りの入力の先頭は比較対象と同じ空白なので、1 文字も読み飛ばさない。
+3. `" is a "` と `   is a   pen` を先頭から 1 文字ずつ比較する。1 文字目はどちらも空白で一致するが、2 文字目は比較対象が `i`、入力が空白なので不一致になり、構文エラーになる。
+
+一方、`pen` の前の空白は、`" is a "` の照合が終わった後、`check("pen")` が呼ぶ `skipSpace('p')` で読み飛ばされます。そのため、先ほどの `   This is a      pen` のように、`This` の前と `pen` の前の空白は増やしても構いません。
 
 次に `K` の役割です。`combine()` を呼ぶと `K = FALSE` になります。この状態で次の `check()` が走ると、`skipSpace()` は空白を読み飛ばさず、そのまま戻ります。ただしこれは 1 回限りで、戻ると `K` はすぐ `TRUE` に戻ります。
 
@@ -275,13 +290,13 @@ void _C(int e) {
 
 }
 
-void _f1(int n, int d) {call(1);call(2);call(3);}
+void _f1(int n, int a) {call(1);call(2);call(3);}
 
-void _f2(int n, int d) {print("a");}
+void _f2(int n, int a) {print("a");}
 
-void _f3(int n, int d) {print("b");}
+void _f3(int n, int a) {print("b");}
 
-void _f4(int n, int d) {print("c");}
+void _f4(int n, int a) {print("c");}
 ```
 
 </td>
@@ -316,13 +331,13 @@ void _C(int e) {
 
 }
 
-void _f1(int n, int d) {call(1);call(2);call(3);}
+void _f1(int n, int a) {call(1);call(2);call(3);}
 
-void _f2(int n, int d) {print("a");}
+void _f2(int n, int a) {print("a");}
 
-void _f3(int n, int d) {print("b");}
+void _f3(int n, int a) {print("b");}
 
-void _f4(int n, int d) {print("c");}
+void _f4(int n, int a) {print("c");}
 ```
 
 </td>
@@ -358,9 +373,9 @@ A(int e)
         check("c"); mknode(_f3);
     }
 }
-_f1(int n, int d) { printf("This is a\n"); }
-_f2(int n, int d) { printf("This is b\n"); }
-_f3(int n, int d) { printf("This is c\n"); }
+_f1(int n, int a) { printf("This is a\n"); }
+_f2(int n, int a) { printf("This is b\n"); }
+_f3(int n, int a) { printf("This is c\n"); }
 ```
 
 `try()` と `ok()`、それに `save()` をもう一度見ます。
@@ -396,7 +411,7 @@ void save()
 <div class="codeblock-title">comcom.h（back 関数）</div>
 
 ```c
-back()
+void back()
 {
     if (--B < 0)
         abend("syntax");
@@ -404,8 +419,8 @@ back()
     T = BS[B].t;
     I = BS[B].i;
     K = BS[B].k;
-    ++ cnt_B;
-    longjmp(&(BS[B].j), 1);
+    ++ cntB;
+    longjmp(BS[B].j, 1);
 }
 ```
 
@@ -455,18 +470,18 @@ This is a pen.
 <div class="codeblock-title">comcom.h（genNum() マクロ、genNumber() 関数）</div>
 
 ```c
-#define genNum() genNumber(&d)
+#define genNum() genNumber(&a)
 void genNumber(uint* d)
 {
     static char s[6];
     if (*d == 0)
         *d = ++ D;
     sprintf(s, "%u", *d);
-    print(s);
+    print((byte*)s);
 }
 ```
 
-`genNum()` は、実際には `genNumber(&d)` に展開されます。`d` が 0 なら新しい番号を `D` から受け取り、その後は同じ `d` を使い回します。
+`genNum()` は、実際には `genNumber(&a)` に展開されます。`a` は、`genNum()` を書いた関数の引数です。`genNumber` はそのアドレスを仮引数 `d` として受け取り、`a` が 0 なら新しい番号を `D` から受け取って `a` に書き込みます。その後は同じ `a` を使い回します。
 
 たとえば次のコードを考えます。
 
@@ -474,7 +489,7 @@ void genNumber(uint* d)
 
 ```c
 main(){ D=3; sample(0); }
-sample(int d) { genNumber(&d); print("=");genNumber(&d); }
+sample(int a) { genNumber(&a); print("=");genNumber(&a); }
 ```
 
 出力は次です。
@@ -483,7 +498,7 @@ sample(int d) { genNumber(&d); print("=");genNumber(&d); }
 4=4
 ```
 
-1 回目の `genNumber(&d)` で `d` が 4 になり、2 回目はその 4 が再利用されるからです。
+1 回目の `genNumber(&a)` で `a` が 4 になり、2 回目はその 4 が再利用されるからです。
 
 ここで重要なのは、定義ファイルに書く `genNum()` と、生成された C コードで動く `genNum()` は段階が違うということです。
 
@@ -512,13 +527,13 @@ void firstcall(int e) { _SAMPLE1(e); }
 void _SAMPLE1(int e) {
     { check("test"); mknode(_f1);}
 }
-void _f1(int n, int d) {genNum();print("=");genNum();}
+void _f1(int n, int a) {genNum();print("=");genNum();}
 ```
 
-`_f1(n, d)` は必ず `call2(n, b)` を経由して呼ばれ、そのときの `d` は常に 0 です。したがって、この例では 1 回目の `genNum()` が新しい番号を取り、2 回目は同じ番号を使います。
+生成された `_fN` 関数は、解析木のルートなら `exec()` から、それ以外なら親の `call(k)` から `call2` を経由して呼ばれます。どちらの場合も第 2 引数 `a` には 0 が渡されます。この例の `_f1` はルートなので、`exec()` から `_f1(n, 0)` として呼ばれます。したがって、1 回目の `genNum()` が新しい番号を取り、2 回目は同じ番号を使います。
 
 初期状態で `D = 0` なので、入力が `test` なら出力は `1=1` です。
 
-要するに、1 つの生成規則の中にある `genNum();` どうしは必ず同じ番号になりますが、別の生成規則の `genNum();` と同じ番号になることはありません。
+要するに、番号は生成規則を 1 回実行するたびに、最初の `genNum();` の時点で 1 つ割り当てられます。その実行の中にある `genNum();` どうしは必ず同じ番号になり、別の生成規則の `genNum();` と同じ番号になることはありません。同じ生成規則でも、もう一度実行されれば第 2 引数 `a` が再び 0 から始まるので、新しい番号を受け取ります。
 
 `print()` も同じ考え方です。定義ファイルの生成規則に書かれた `print(...)` は、その場で意味を持つ関数呼び出しではなく、`ccgen` が生成する C ソースへそのまま書き出す対象です。実際の実行は、生成後の C プログラムが `comcom.h` を使って行います。
