@@ -5,7 +5,7 @@ keywords: "compiler-compiler, parser generator, yacc, bison, recursive descent p
 permalink: /
 ---
 
-![](docs/images/top.png)
+![](docs/images/top.jpg)
 
 # Understanding CompilerCompiler
 
@@ -45,7 +45,9 @@ The source code for the compiler-compiler explained on this site is available in
 ## Credits
 
 - Author: t-ishii66
-- Technical review: GPT 6.1 Sol
-- English translation: GPT 6.1 Sol, t-ishii66
+- Technical review: GPT 6.1 Sol, Claude Code 5.5
+- English translation: GPT 6.1 Sol, Claude Code 5.5, t-ishii66
+- Published: 2026/12/27
+- Version: 1.1.0
 
 Copyright(C) 2026 t-ishii66. All rights reserved.

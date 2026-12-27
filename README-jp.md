@@ -5,7 +5,7 @@ keywords: "コンパイラコンパイラ, パーサジェネレータ, yacc, bi
 lang: ja
 ---
 
-![](docs/images/top.png)
+![](docs/images/top.jpg)
 
 # コンパイラコンパイラ解説
 
@@ -45,7 +45,9 @@ For the English version, see [README.md](./README.md).
 ## クレジット
 
 - 著者: t-ishii66
-- 監修: GPT 6.1 Sol
-- 英訳: GPT 6.1 Sol, t-ishii66
+- 監修: GPT 6.1 Sol, Claude Code 5.5
+- 英訳: GPT 6.1 Sol, Claude Code 5.5, t-ishii66
+- 発行日: 2026/12/27
+- バージョン: 1.1.0
 
 Copyright(C) 2026 t-ishii66. All rights reserved.
