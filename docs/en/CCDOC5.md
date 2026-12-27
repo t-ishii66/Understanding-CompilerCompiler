@@ -74,7 +74,7 @@ For example, `THIS` in `PEN.def` becomes part of a function name in `PEN.c`.
 <td>PEN.c (excerpt)</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 PEN0 : THIS " is a " PEN {
@@ -85,7 +85,7 @@ PEN0 : THIS " is a " PEN {
 ;
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 void _PEN0(int e) {
@@ -117,7 +117,7 @@ For example:
 <td>PEN.c (excerpt)</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 PEN0 : THIS " is a " PEN {
@@ -128,7 +128,7 @@ PEN0 : THIS " is a " PEN {
 ;
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 void _PEN0(int e) {

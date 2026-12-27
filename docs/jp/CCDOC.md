@@ -458,7 +458,7 @@ $ ./ccgen PEN.def PEN.c
 <td>PEN.c</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 START(PEN0)
@@ -485,7 +485,7 @@ END
 ```
 
 </td>
-<td>
+<td markdown="1">
 
 ```c
 #include "comcom.h"

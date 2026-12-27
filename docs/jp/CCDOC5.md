@@ -76,7 +76,7 @@ CHR : ALPH { call(1); }
 <td>PEN.c(一部)</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 PEN0 : THIS " is a " PEN {
@@ -87,7 +87,7 @@ PEN0 : THIS " is a " PEN {
 ;
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 void _PEN0(int e) {
@@ -121,7 +121,7 @@ void _PEN0(int e) {
 <td>PEN.c(一部)</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 PEN0 : THIS " is a " PEN {
@@ -132,7 +132,7 @@ PEN0 : THIS " is a " PEN {
 ;
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 void _PEN0(int e) {

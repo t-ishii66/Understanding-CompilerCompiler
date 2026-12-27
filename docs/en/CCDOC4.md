@@ -65,7 +65,7 @@ First, place `PEN.def` and `PEN.c` side by side once more.
 <td>PEN.c</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 START(PEN0)
@@ -92,7 +92,7 @@ PEN : "pen"{
 END
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 #include "comcom.h"
@@ -718,7 +718,7 @@ With this rule, for example, the definition of `PEN` in `PEN.def` is emitted int
 <td>PEN.c</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 PEN : "pen" ...
@@ -726,7 +726,7 @@ PEN : "pen" ...
 ;
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 void _PEN(int e) {

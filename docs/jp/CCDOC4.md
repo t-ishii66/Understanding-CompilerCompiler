@@ -65,7 +65,7 @@ $ ./ccgen t0.def t4.out.c
 <td>PEN.c</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 START(PEN0)
@@ -92,7 +92,7 @@ PEN : "pen"{
 END
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 #include "comcom.h"
@@ -720,7 +720,7 @@ RULES : RULE "|" RULES { print(" if (try()) {"); call(1);
 <td>PEN.c</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 PEN : "pen" ...
@@ -728,7 +728,7 @@ PEN : "pen" ...
 ;
 ```
 </td>
-<td>
+<td markdown="1">
 
 ```c
 void _PEN(int e) {

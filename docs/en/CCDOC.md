@@ -458,7 +458,7 @@ Since `ccgen` generates that `PEN.c`, it is called a compiler-compiler: a compil
 <td>PEN.c</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 START(PEN0)
@@ -485,7 +485,7 @@ END
 ```
 
 </td>
-<td>
+<td markdown="1">
 
 ```c
 #include "comcom.h"

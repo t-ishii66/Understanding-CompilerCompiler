@@ -259,7 +259,7 @@ END
 <td>PEN2.c</td>
 </tr>
 <tr>
-<td>
+<td markdown="1">
 
 ```c
 #include "comcom.h"
@@ -300,7 +300,7 @@ void _f4(int n, int a) {print("c");}
 ```
 
 </td>
-<td>
+<td markdown="1">
 
 ```c
 #include "comcom.h"
