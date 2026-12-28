@@ -36,7 +36,7 @@ code, pre, pre code, .codeblock-title {
 
 table {
   border-collapse: collapse;
-  border: 1px solid #f0dc9f;
+  border: 1px solid #8c98a8;
   background: #ffffff;
   font-family: inherit;
   font-size: 0.95em;
@@ -47,9 +47,12 @@ table thead td {
   color: #5c4a00;
   font-weight: 700;
 }
-table td,
-table th {
-  border: 1px solid #f0dc9f;
+/* Cayman sets `.main-content table th, td { border: 1px solid #e9ebec }`,
+   which outranks a plain `table td` and leaves the cell lines almost white.
+   Match its specificity so the grid is clearly visible. */
+.main-content table td,
+.main-content table th {
+  border: 1px solid #8c98a8;
   padding: 6px 8px;
   vertical-align: top;
 }
