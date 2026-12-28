@@ -30,6 +30,14 @@ The parse tree `TS[]` and the entry stack `ES[]` form the core of this system.
 
 `TS[]` represents the tree itself. `ES[]` holds indices of nodes that have not yet been grouped under a parent.
 
+> **Alice**: You can build a tree with just two arrays? Instead of linking the nodes together with pointers?
+>
+> **Bob**: In `TS[]`, you write the function pointer and the positions of its children side by side. Integer indices take the place of pointers.
+>
+> **Alice**: Then what about `ES[]`?
+>
+> **Bob**: That's where nodes without a parent yet are kept. When the parent's `mknode` comes along, it takes the children out of there all together and writes them into `TS[]`.
+
 ## Pointers to Functions
 
 If you are unfamiliar with function pointers, start with this example.
@@ -628,3 +636,11 @@ Next comes the execution phase. Execution starts from the root `_f1`.
 So the final output is `Hello, World\n`.
 
 Once you understand the individual steps, this broader view is sufficient. The key idea is that `mknode(...)` builds the tree, and `call(...)` follows its branches to execute it.
+
+> **Alice**: So it doesn't print things on the spot while it's parsing.
+>
+> **Bob**: Because partway through parsing, it may back up to a different alternative. It builds only the tree first, and runs it once everything has worked out to the end.
+>
+> **Alice**: So even if it picks a different branch along the way, nothing has been output yet, so there's no trouble.
+>
+> **Bob**: Exactly. We'll look at how that "backing up" works in the next chapter.

@@ -52,6 +52,14 @@ This behavior looks a little strange, but the essential idea is simple: `setjmp(
 
 However, this does not automatically restore all program state. Global variables, for example, must be restored separately. This distinction is important to the way `comcom.h` works.
 
+> **Alice**: If you go back with longjmp, doesn't everything go back to the way it was?
+>
+> **Bob**: What goes back is only "where execution continues from." Global variables stay just as they were overwritten.
+>
+> **Alice**: So you need somewhere to keep the values yourself.
+>
+> **Bob**: That's the `BS[]` coming up next. `try()` saves `E`, `T`, `I`, and `K`, and `back()` writes them back before doing the longjmp.
+
 First, look at the definitions of `try()` and `ok()`.
 
 <div class="codeblock-title">Definition of `try()` / `ok()`</div>
@@ -431,6 +439,14 @@ When execution returns through `longjmp()`, `setjmp()` returns 1, making `!setjm
 There `check("b")` runs. This time it succeeds, so `_f2` is pushed into the parse tree `TS[]`.
 
 This is how backtracking works: after a match fails, it restores the state saved at the most recent branch point so that another alternative can be tried. The macros `try()` and `ok()` work together with the function `back()` to provide this mechanism.
+
+> **Alice**: When it fails, it goes back to the last fork in the road and tries the next alternative. It's a simpler mechanism than I expected.
+>
+> **Bob**: Yeah. But the alternatives are tried in the order they're written, and the first one that works is chosen. So the order you write them in matters.
+>
+> **Alice**: If you change the order, can the result change too?
+>
+> **Bob**: It can. That difference comes into play in a later chapter, when we put together the definition file.
 
 ## Other Functions and Macros: `print`, `genNum`, `spoolOpen`, `spoolClose`
 

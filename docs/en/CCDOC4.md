@@ -52,6 +52,14 @@ $ ./ccgen t0.def t4.out.c
 
 If `t4.out.c` is identical to `t3.out.c` (the source code of `ccgen`), then `t0.def` can be called a self-definition of `ccgen`.
 
+> **Alice**: If I run `t0.def` through ccgen and ccgen's source comes out, that's self-definition?
+>
+> **Bob**: Right. In `t0.def`, you write "the rules for converting a definition file into C" in the same notation as a definition file.
+>
+> **Alice**: So the rules for the side that reads PEN.def are written the same way PEN.def is.
+>
+> **Bob**: You can't run it without the first ccgen, but once it runs, it can rebuild its own source by itself.
+
 First, place `PEN.def` and `PEN.c` side by side once more.
 
 <table class="plain-table">
@@ -769,5 +777,13 @@ $ diff t3.out.c t4.out.c
 ```
 
 If nothing is printed, the two files match without a single character of difference. In other words, the compiler-compiler source generated from `t0.def` is exactly the same as the source of the original `ccgen`. This confirms that `t0.def` is a definition of `ccgen` itself.
+
+> **Alice**: diff didn't print anything!
+>
+> **Bob**: That means the source made from `t0.def` doesn't differ from the original `t3.out.c` by a single character.
+>
+> **Alice**: So if I convert `t0.def` again with `new-ccgen`...
+>
+> **Bob**: The same `t4.out.c` comes out. No matter how many times you repeat it, it won't change.
 
 This completes the goal of this stage.

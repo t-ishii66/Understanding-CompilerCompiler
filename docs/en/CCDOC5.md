@@ -190,6 +190,14 @@ The following table distinguishes these stages:
   </tbody>
 </table>
 
+> **Alice**: It's the same `print("a");`, but sometimes `a` comes out and sometimes `print("a");` comes out?
+>
+> **Bob**: It depends on which definition is running. Inside PEN.exe, it's an instruction that outputs `a`.
+>
+> **Bob**: But from the point of view of `t0.def`, the `print("a");` written in PEN.def is just an input string. So it writes it out as-is, as C code.
+>
+> **Alice**: So it's about whether it's the one being run or the one being read.
+
 ---
 
 # Source Code
@@ -1068,6 +1076,18 @@ We have now worked through the structure of a self-defining compiler-compiler.
 We usually use existing tools such as yacc or bison, with few opportunities to explore their internals, much less the process by which a system generates itself. Studying this example offers no shortcut to practical results, but it does let us follow a mechanism built entirely through logic, from beginning to end.
 
 The aim of this guide is to present that structure so that you can understand it all the way through. If you have read this far, that aim has been achieved.
+
+> **Alice**: Phew... we finally made it to the end. I almost got lost so many times along the way.
+>
+> **Bob**: Building the tree, backing up when something fails, and in the end building itself. It was a pretty tangled road.
+>
+> **Alice**: Honestly, I kept thinking, "Couldn't we just use yacc?"
+>
+> **Bob**: For practical use, sure. But being able to follow what's happening inside all the way to the end is only possible with a small system like this.
+>
+> **Alice**: Yeah. Right now I feel like I could even write a definition file for a little language of my own.
+>
+> **Bob**: If you've come this far, you already can.
 
 # References
 

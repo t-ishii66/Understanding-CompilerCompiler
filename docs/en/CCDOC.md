@@ -14,6 +14,18 @@ This guide explores how to build a small compiler-compiler and then define that 
 
 The approach may seem a little roundabout at first, but the overall picture will become clear as you work through the examples. For now, focus on the overall flow without getting caught up in the details.
 
+> **Alice**: A compiler that makes compilers? What's that even good for?
+>
+> **Bob**: yacc and bison are examples. You write a grammar, and it gives you a program that parses that grammar.
+>
+> **Alice**: And in this book, we build one ourselves, right?
+>
+> **Bob**: Not just that. At the end, we write the compiler-compiler itself in its own grammar and have it spit out its own source code. It builds itself.
+>
+> **Alice**: Sounds like a chicken-and-egg story.
+>
+> **Bob**: You do need to have the first one ready, though. If the source it spits out doesn't differ from the original by a single character, it worked.
+
 # Goal
 
 The compiler-compiler discussed here is written in C. Its source file is `t3.out.c`, and we will call the executable built from it `ccgen`.
@@ -446,6 +458,14 @@ $ ./ccgen PEN.def PEN.c
 This generates `PEN.c`. `PEN.c` is a C program that parses the input string and outputs the result.
 
 Since `ccgen` generates that `PEN.c`, it is called a compiler-compiler: a compiler that creates compilers.
+
+> **Alice**: So PEN.def becomes PEN.c, and compiling that with gcc gives PEN.exe. Is ccgen different from a C compiler?
+>
+> **Bob**: ccgen only goes as far as the C source. Turning that into something you can run is gcc's job.
+>
+> **Alice**: So ccgen is the one that reads a grammar and writes the C source for you.
+>
+> **Bob**: Right. And that source goes on to process yet another program, which is why it's "a compiler that creates compilers."
 
 <table class="plain-table">
 <colgroup>
